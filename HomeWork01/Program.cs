@@ -1,4 +1,4 @@
-﻿/*
+/*
     ======================================================================================================================================
                ДОМАШНЄ ЗАВДАННЯ 01 тема: платформа .NET, структурні та посилальні типи, switch statement і switch expression
     ======================================================================================================================================
@@ -99,24 +99,155 @@
 // ===== Ваш код =====
 
 // Кодування для кирилиці
+using static System.Net.Mime.MediaTypeNames;
+
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.InputEncoding = System.Text.Encoding.UTF8;
 
+//РІВЕНЬ 1.
+string heroName;
+string race;
+int quests;
+int hp;
 
+Console.Write("Введите имя героя (латиницей): ");
+heroName = Console.ReadLine() ?? "";
+Console.Write("Введите расу героя (латиницей): ");
+race = Console.ReadLine() ?? "";
+Console.Write("Введите количество выполненных квестов: ");
+quests = int.Parse(Console.ReadLine() ?? "");
+
+switch (race)
+{
+    case "human": // на английском, у меня программа не записывает кириллицу
+        hp = 100;
+        break;
+    case "elf":
+        hp = 80;
+        break;
+    case "gnome":
+    case "dwarf":
+        hp = 130;
+        break;
+    case "orc":
+        hp = 150;
+        break;
+    default:
+        Console.Write($"Невідома раса, гільдія видала стандартну броню{Environment.NewLine}");
+        hp = 70;
+        break;
+};
+
+string badge = quests switch
+{
+    < 0 => "Помилка: квестів не може бути менше нуля",
+    0 => "Жетон стажера",
+    >= 1 and <= 4 => "Бронзовий жетон",
+    >= 5 and <= 14 => "Срібний жетон",
+    >= 15 and <= 29 => "Золотий жетон",
+    >= 30 => "Платиновий жетон"
+};
+
+hp += quests * 3;
+Console.WriteLine($"===== Картка гільдії ====={Environment.NewLine}Ім'я: {heroName} | Раса: {race} | Жетон: {badge}{Environment.NewLine}Здоров'я: {hp}");
+
+//РІВЕНЬ 2. 
+int heroHp = hp;
+int savedHp = heroHp;
+int[] teamHp = { hp, 120, 90 };
+int[] wrongBackup = teamHp;
+int[] realBackup = new int[3];
+for (int i = 0; i < 3; ++i)
+{
+    realBackup[i] = teamHp[i];
+}
+
+Console.Write("Введите монстра с которым хотите биться (латиницей): ");
+string enemy = Console.ReadLine() ?? "";
+int damage = enemy switch
+{
+    "goblin" => 20, // Программа не записывает кириллицу
+    "orc" => 45,
+    "dragon" => 100,
+    _ => 0
+};
+
+heroHp -= damage;
+for (int i = 0; i < 3; ++i)
+{
+    if (teamHp[i] - damage <= 0)
+        teamHp[i] = 0;
+    else
+        teamHp[i] -= damage;
+}
+Console.WriteLine($"Текущее здоровье героя: {heroHp}, его начальное здоровье: {savedHp}");
+for (int i = 0; i < 3; ++i)
+{
+    Console.WriteLine($"Боєць {i + 1}: зараз {teamHp[i]} | wrongBackup: {wrongBackup[i]} | realBackup: {realBackup[i]}");
+}
+
+//РІВЕНЬ 3.
+Console.WriteLine("Крамниця");
+decimal price, gold = 50.00M;
+int choice;
+do
+{
+    Console.WriteLine($"gold = {gold:F2}");
+    Console.WriteLine("1 — зілля здоров'я (12,50) | 2 — зілля мани (8,75) | 3 — еліксир дракона (35,00) | 0 — вийти");
+    choice = int.Parse(Console.ReadLine() ?? "");
+    price = choice switch
+    {
+        1 => 12.50M,
+        2 => 8.75M,
+        3 => 35.00M,
+        _ => 0
+    };
+    if (choice == 0)
+        Console.WriteLine("До зустрічі, мандрівнику!");
+    else if (price == 0)
+        Console.WriteLine("Такого товару немає");
+    else if (price > gold)
+        Console.WriteLine("Не вистачає золота");
+    else
+    {
+        gold -= price;
+        Console.WriteLine($"Куплено! Залишилось: {gold:F2}");
+    }
+} while (choice != 0);
 
 /*
     ВІДПОВІДІ НА ЧАСТИНУ «ПОЯСНИ»
 
-    1.
+    1. Що відбувається з вашою програмою від натискання F5 до появи першого рядка в консолі? Назвіть по порядку, хто що робить:
+       компілятор C#, IL, збірка, CLR, JIT-компілятор.
+    Компилятор C# преобразовывает код в промежуточный язык IL.
+    Код IL записывается в файл с расширением .dll - это называется сброка
+    Сборка запускается с помощью виртуальной машины CLR.
+    Она с помощью JIT-компилятора компилирует готовый код перед первым вызовом метода
+    Также машина CLR управляет памятью
 
-    2.
+    2. (Рівень 2) Чому після удару wrongBackup показує нове здоров'я, а realBackup — старе? І чому savedHp не змінився, хоча
+       його теж отримали простим присвоєнням?
+    wrongBackup хранит ссылку на teamHp, а realBackup - на другой массив, скопированный с teamHp
+    savedHp - это структурный тип, при присваивании он ведёт себя как целочисленная переменная в C++
 
-    3.
+    3. У C++ можна «провалитися» з однієї гілки case в наступну, забувши break. Що буде в C#, якщо прибрати break після гілки
+       "людина"? Як тоді в C# дати одну гілку двом значенням — "гном" і "дворф"?
+    Без break компилятор указывает на ошибку. 
+    Чтобы дать одну ветку двум значениям, нужно расположить их одно за другим и записать ветку в последнее из них,
+    а верхние оставить пустыми
+    
+    4.Чому для жетона зручніше switch expression, а для раси — switch statement? У прикладі на уроці порядок гілок (< 10, < 30)
+      був важливий. Чи важливий він у вашому switch expression з діапазонами через and, і чому?
+    Потому что жетон мы проверяем по диапазону, а расу - по тексту.
+    В нашем switch expression порядок не важен, потому что наши диапазоны не пересекаются друг с другом
+    
+    5 string — теж посилальний тип. Чому після string guildName = heroName; heroName += " Відважний"; змінна guildName
+      залишиться старою, хоча з масивом у рівні 2 вийшло інакше?
+    string - ссылочный, но неизменный
 
-    4.
-
-    5.
-
-    6.
+    6. (Рівень 3) Чому золото і ціни зберігаємо в decimal, а не в double? Що може піти не так з double після сотні покупок?
+    decimal - специальный тип для подсчёта денег. В double, в конце дроби, могут быть неточности.
+    Поэтому после большого количества операций будет неверная сумма
 
 */
